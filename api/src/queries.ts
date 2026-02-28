@@ -15,3 +15,9 @@ export const tableColumnsQuery = `
       where table_schema = $1 and table_name = $2
       order by ordinal_position;
       `;
+export const tableExistsQuery = `
+      select 1
+      from information_schema.tables
+      where table_schema = $1 and table_name = $2
+      limit 1;
+      `;
