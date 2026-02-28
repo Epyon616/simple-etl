@@ -1,10 +1,10 @@
-import { z } from "zod";
+import { z } from 'zod';
 
 const stringValidation = z.string().min(1);
 
 export const zodRequestObject = z.object({
   connectionString: stringValidation,
-})
+});
 export const TestBody = zodRequestObject;
 export const TablesBody = zodRequestObject;
 export const ColumnsBody = z.object({
@@ -22,6 +22,6 @@ export const PreviewBody = z.object({
     z.object({
       sourceColumn: stringValidation,
       targetPath: stringValidation,
-    })
+    }),
   ),
 });

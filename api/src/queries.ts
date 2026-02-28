@@ -1,4 +1,4 @@
-export const connectionTestQuery = "select version() as version";
+export const connectionTestQuery = 'select version() as version';
 export const tablesQuery = `
       select table_schema as schema, table_name as name
       from information_schema.tables
