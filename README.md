@@ -130,3 +130,16 @@ This solution prioritizes:
 * Safe database access
 * Minimal but extensible architecture
 * Product-oriented UX decisions within scope
+
+
+### What I Would Improve With More Time
+
+* Persist configurations (localStorage or backend storage)
+* Connection pooling and metadata caching
+* Richer mapping capabilities:
+  * Static values
+  * Field transforms (e.g. date formatting)
+  * Default values / coalescing
+* Improved JSON viewer (collapsible tree view)
+* Webhook destination configuration and dry-run execution
+* Enhanced validation and inline path feedback in the UI
