@@ -3,6 +3,7 @@ import cors from "cors";
 import { z } from "zod";
 import { Client } from "pg";
 import { Response } from "express-serve-static-core";
+import { connectionTestQuery, tableColumnsQuery, tablesQuery } from "./queries";
 
 const app = express();
 app.use(cors());
@@ -14,9 +15,16 @@ const zodRequestObject = z.object({
 
 const TestBody = zodRequestObject;
 const TablesBody = zodRequestObject;
+const ColumnsBody = z.object({
+  connectionString: z.string().min(1),
+  schema: z.string().min(1),
+  table: z.string().min(1),
+});
 
 const badRequestBodyResponse = (res: Response<any, Record<string, any>, number>, errorMessage: string) => res.status(400).json({ ok: false, error: errorMessage });
 
+
+// Connection test
 app.post("/api/source/test", async (req, res) => {
   const parsed = TestBody.safeParse(req.body);
   if (!parsed.success) return badRequestBodyResponse(res, "Invalid request body");
@@ -26,15 +34,17 @@ app.post("/api/source/test", async (req, res) => {
 
   try {
     await client.connect();
-    const result = await client.query("select version() as version");
+    const result = await client.query(connectionTestQuery);
     return res.json({ ok: true, serverVersion: result.rows[0]?.version ?? null });
   } catch (err: any) {
-    return res.status(400).json({ ok: false, error: err?.message ?? "Connection failed" });
+    return badRequestBodyResponse(res, "Connection failed");
   } finally {
     await client.end().catch(() => {});
   }
 });
 
+
+// List tables
 app.post("/api/source/tables", async (req, res) => {
   const parsed = TablesBody.safeParse(req.body);
   if (!parsed.success) return badRequestBodyResponse(res, "Invalid request body");
@@ -44,13 +54,7 @@ app.post("/api/source/tables", async (req, res) => {
 
   try {
     await client.connect();
-    const result = await client.query(`
-      select table_schema as schema, table_name as name
-      from information_schema.tables
-      where table_type = 'BASE TABLE'
-        and table_schema not in ('pg_catalog', 'information_schema')
-      order by table_schema, table_name;
-    `);
+    const result = await client.query(tablesQuery);
 
     return res.json({ok: true, tables: result.rows });
   } catch (err: any) {
@@ -58,7 +62,26 @@ app.post("/api/source/tables", async (req, res) => {
   } finally {
     await client.end().catch(() => {});
   }
+});
 
+// List Columns for a chosen table
+
+app.post("/api/source/columns", async (req, res) => {
+  const parsed = ColumnsBody.safeParse(req.body);
+  if (!parsed.success) return badRequestBodyResponse(res, "Invalid request body");
+
+  const { connectionString, schema, table } = parsed.data;
+  const client = new Client({ connectionString });
+
+  try {
+    await client.connect();
+    const result = await client.query(tableColumnsQuery, [schema, table]);
+    return res.json({ok: true, columns: result.rows });
+  } catch (err: any) {
+    return badRequestBodyResponse(res, "Failed to list columns");
+  } finally {
+    await client.end().catch(() => {});
+  }
 });
 
 app.listen(3000, () => {
